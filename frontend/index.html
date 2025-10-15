@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cricket Oracle - AI Score Predictor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a2a1a;
+            background-image: 
+                linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)),
+                url('https://images.unsplash.com/photo-1595475584284-9646d8b5a3a3?q=80&w=2070&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+        .glass-card {
+            background: rgba(16, 44, 16, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .tab-btn {
+            transition: all 0.3s ease-in-out;
+        }
+        .tab-btn.active {
+            background-color: #22c55e;
+            color: #ffffff;
+            font-weight: 600;
+        }
+        .tab-btn:not(.active) {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: #d1d5db;
+        }
+        .form-input, .form-select {
+            background-color: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+        }
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: #22c55e;
+            box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.4);
+        }
+        /* Custom scrollbar for dropdowns in Webkit browsers */
+        select option {
+            background: #1a2a1a;
+            color: #ffffff;
+        }
+
+        .predict-btn {
+            background: linear-gradient(90deg, #16a34a, #22c55e);
+        }
+
+        .predict-btn:hover {
+            background: linear-gradient(90deg, #15803d, #16a34a);
+        }
+    </style>
+</head>
+<body class="text-white min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="w-full max-w-6xl mx-auto">
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <div class="flex items-center justify-center gap-4">
+                <svg class="w-12 h-12 text-green-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12.75 19.5v-.75a7.5 7.5 0 00-7.5-7.5H4.5m0-6.75h.75c7.87 0 14.25 6.38 14.25 14.25v.75M6 18.75a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />
+                </svg>
+                <div>
+                    <h1 class="text-4xl md:text-5xl font-extrabold text-white tracking-tight">Cricket Oracle</h1>
+                    <p class="text-green-300 text-lg">AI-Powered Score Predictions</p>
+                </div>
+            </div>
+        </header>
+
+        <!-- Tabs -->
+        <div class="flex justify-center mb-6 space-x-2 p-1 bg-black/20 rounded-lg max-w-sm mx-auto">
+            <button id="generalTabBtn" class="tab-btn active w-1/2 py-2 px-4 rounded-md text-sm sm:text-base">General Cricket</button>
+            <button id="iplTabBtn" class="tab-btn w-1/2 py-2 px-4 rounded-md text-sm sm:text-base">IPL Predictor</button>
+        </div>
+
+        <!-- Main Content -->
+        <main id="mainContent" class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+            
+            <!-- General Cricket Predictor -->
+            <div id="generalPredictor" class="lg:col-span-2">
+                <div class="glass-card p-6 rounded-xl h-full">
+                    <h2 class="text-xl font-bold mb-1">Match Details</h2>
+                    <p class="text-gray-400 mb-6">Enter current match statistics</p>
+                    <form id="generalForm" class="space-y-4">
+                        <div>
+                            <label for="matchFormat" class="block text-sm font-medium text-gray-300 mb-1">Match Format</label>
+                            <select id="matchFormat" class="form-select w-full p-2.5 rounded-lg">
+                                <option value="20">20 overs (T20)</option>
+                                <option value="50">50 overs (ODI)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="currentScore" class="block text-sm font-medium text-gray-300 mb-1">Current Score</label>
+                            <input type="number" id="currentScore" class="form-input w-full p-2.5 rounded-lg" placeholder="e.g., 145">
+                        </div>
+                        <div>
+                            <label for="oversCompleted" class="block text-sm font-medium text-gray-300 mb-1">Overs Completed</label>
+                            <input type="number" step="0.1" id="oversCompleted" class="form-input w-full p-2.5 rounded-lg" placeholder="e.g., 15.3">
+                        </div>
+                        <div>
+                            <label for="wicketsLost" class="block text-sm font-medium text-gray-300 mb-1">Wickets Lost</label>
+                            <input type="number" id="wicketsLost" class="form-input w-full p-2.5 rounded-lg" placeholder="e.g., 4">
+                        </div>
+                        <button type="submit" class="predict-btn w-full font-semibold py-3 px-4 rounded-lg shadow-lg transform hover:scale-105 transition-transform duration-300 flex items-center justify-center gap-2">
+                            Predict Score
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+                            </svg>
+                        </button>
+                    </form>
+                </div>
+            </div>
+            <div id="generalResult" class="lg:col-span-3 hidden">
+                <div class="glass-card p-6 rounded-xl h-full">
+                    <h2 class="text-xl font-bold mb-1">Prediction Results</h2>
+                    <p class="text-gray-400 mb-6">Statistical Analysis</p>
+                    <div class="text-center mb-6">
+                        <p class="text-gray-300 text-lg">PREDICTED FINAL SCORE</p>
+                        <p id="predictedScore" class="text-7xl font-extrabold text-green-400 my-2">168</p>
+                        <p id="scoreRange" class="text-gray-400">Range: 151 - 184</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                        <div class="bg-black/20 p-4 rounded-lg text-center">
+                            <p class="text-gray-400 text-sm">CURRENT RUN RATE</p>
+                            <p id="currentRunRate" class="text-2xl font-bold text-white">9.00</p>
+                        </div>
+                        <div class="bg-black/20 p-4 rounded-lg text-center">
+                            <p class="text-gray-400 text-sm">PROJECTED RUN RATE</p>
+                            <p id="projectedRunRate" class="text-2xl font-bold text-white">6.75</p>
+                        </div>
+                        <div class="bg-black/20 p-4 rounded-lg text-center">
+                            <p class="text-gray-400 text-sm">CONFIDENCE LEVEL</p>
+                            <p id="confidenceLevel" class="text-2xl font-bold text-white">High</p>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="font-bold mb-2">KEY FACTORS</h3>
+                        <ul id="keyFactors" class="space-y-2 text-gray-300 list-disc list-inside">
+                           <!-- Factors will be dynamically inserted here -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- IPL Predictor -->
+            <div id="iplPredictor" class="hidden lg:col-span-2">
+                <div class="glass-card p-6 rounded-xl h-full">
+                    <h2 class="text-xl font-bold mb-1">Match Setup</h2>
+                    <p class="text-gray-400 mb-6">Select teams and match details</p>
+                    <form id="iplForm" class="space-y-4">
+                        <!-- Match Setup -->
+                        <select id="team1" class="form-select w-full p-2.5 rounded-lg" required></select>
+                        <select id="team2" class="form-select w-full p-2.5 rounded-lg" required></select>
+                        <select id="battingFirst" class="form-select w-full p-2.5 rounded-lg" required>
+                            <option value="">Select team batting first</option>
+                        </select>
+                        <input type="text" id="venue" class="form-input w-full p-2.5 rounded-lg" placeholder="Venue (e.g., Wankhede, Mumbai)">
+                        
+                        <!-- Current Match Situation -->
+                        <div class="pt-4 mt-4 border-t border-gray-700">
+                             <h2 class="text-lg font-bold mb-1">Current Match Situation</h2>
+                             <p class="text-gray-400 mb-4 text-sm">Leave empty if match hasn't started</p>
+                             <div class="space-y-4">
+                                <input type="number" id="iplCurrentScore" class="form-input w-full p-2.5 rounded-lg" placeholder="Current Score">
+                                <input type="number" step="0.1" id="iplOversCompleted" class="form-input w-full p-2.5 rounded-lg" placeholder="Overs Completed">
+                                <input type="number" id="iplWicketsLost" class="form-input w-full p-2.5 rounded-lg" placeholder="Wickets Lost">
+                             </div>
+                        </div>
+
+                        <button type="submit" id="iplPredictBtn" class="predict-btn w-full font-semibold py-3 px-4 rounded-lg shadow-lg transform hover:scale-105 transition-transform duration-300 flex items-center justify-center gap-2">
+                            Predict Winner
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+                            </svg>
+                        </button>
+                    </form>
+                </div>
+            </div>
+             <div id="iplResult" class="lg:col-span-3 hidden">
+                <div class="glass-card p-6 rounded-xl h-full">
+                    <h2 class="text-xl font-bold mb-1">Match Prediction</h2>
+                    <p class="text-gray-400 mb-6">IPL Analysis</p>
+                    <div class="text-center mb-6">
+                        <p class="text-gray-300 text-lg">PREDICTED WINNER</p>
+                        <p id="predictedWinner" class="text-4xl sm:text-5xl font-extrabold text-green-400 my-2">Chennai Super Kings</p>
+                        <p id="winnerProjectedScore" class="text-gray-400">Projected Score: 223</p>
+                    </div>
+                    <div class="space-y-4 mb-6">
+                        <div>
+                            <div class="flex justify-between items-center mb-1 text-gray-200">
+                                <span id="team1Name">Chennai Super Kings</span>
+                                <span id="team1Prob" class="font-bold">58.4%</span>
+                            </div>
+                            <div class="w-full bg-black/30 rounded-full h-4">
+                                <div id="team1ProbBar" class="bg-green-500 h-4 rounded-full" style="width: 58.4%;"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between items-center mb-1 text-gray-200">
+                                <span id="team2Name">Mumbai Indians</span>
+                                <span id="team2Prob" class="font-bold">41.6%</span>
+                            </div>
+                             <div class="w-full bg-black/30 rounded-full h-4">
+                                <div id="team2ProbBar" class="bg-blue-500 h-4 rounded-full" style="width: 41.6%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                        <div class="bg-black/20 p-4 rounded-lg text-center">
+                            <p class="text-gray-400 text-sm">CONFIDENCE LEVEL</p>
+                            <p id="iplConfidence" class="text-2xl font-bold text-white">Low - Close</p>
+                        </div>
+                         <div class="bg-black/20 p-4 rounded-lg text-center">
+                            <p class="text-gray-400 text-sm">MATCH TYPE</p>
+                            <p id="matchType" class="text-2xl font-bold text-white">High Scoring</p>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="font-bold mb-2">ANALYSIS FACTORS</h3>
+                        <ul id="analysisFactors" class="space-y-2 text-gray-300 list-disc list-inside">
+                           <!-- Analysis factors will be dynamically inserted here -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Tab switching logic
+            const generalTabBtn = document.getElementById('generalTabBtn');
+            const iplTabBtn = document.getElementById('iplTabBtn');
+            const generalPredictor = document.getElementById('generalPredictor');
+            const iplPredictor = document.getElementById('iplPredictor');
+            const generalResult = document.getElementById('generalResult');
+            const iplResult = document.getElementById('iplResult');
+
+            function showGeneralView() {
+                generalTabBtn.classList.add('active');
+                iplTabBtn.classList.remove('active');
+                generalPredictor.classList.remove('hidden');
+                iplPredictor.classList.add('hidden');
+                generalResult.classList.add('hidden'); // Hide results on tab switch
+                iplResult.classList.add('hidden'); // Hide results on tab switch
+            }
+
+            function showIplView() {
+                iplTabBtn.classList.add('active');
+                generalTabBtn.classList.remove('active');
+                iplPredictor.classList.remove('hidden');
+                generalPredictor.classList.add('hidden');
+                generalResult.classList.add('hidden'); // Hide results on tab switch
+                iplResult.classList.add('hidden'); // Hide results on tab switch
+            }
+
+            generalTabBtn.addEventListener('click', showGeneralView);
+            iplTabBtn.addEventListener('click', showIplView);
+            
+            // --- General Cricket Predictor Logic ---
+            const generalForm = document.getElementById('generalForm');
+            generalForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const totalOvers = parseFloat(document.getElementById('matchFormat').value);
+                const score = parseFloat(document.getElementById('currentScore').value);
+                const overs = parseFloat(document.getElementById('oversCompleted').value);
+                const wickets = parseFloat(document.getElementById('wicketsLost').value);
+
+                if (isNaN(score) || isNaN(overs) || isNaN(wickets) || overs <= 0 || wickets < 0 || wickets > 10 || score < 0) {
+                    alert('Please enter valid match data.');
+                    return;
+                }
+
+                if (overs > totalOvers) {
+                    alert(`Overs completed cannot be more than the match format of ${totalOvers}.`);
+                    return;
+                }
+
+                const remainingOvers = totalOvers - overs;
+                const remainingWickets = 10 - wickets;
+                const currentRR = score / overs;
+                
+                // Simplified AI logic
+                let accelerationFactor = 1.0;
+                if (remainingOvers < totalOvers * 0.4) { // Death overs
+                    accelerationFactor += 0.1 * (remainingWickets / 2); // More wickets = more acceleration
+                }
+                if (currentRR > 8 && totalOvers == 20) accelerationFactor += 0.2;
+                if (currentRR > 6 && totalOvers == 50) accelerationFactor += 0.15;
+                if (wickets > 7) accelerationFactor -= 0.4; // Pressure
+                
+                const projectedRR = currentRR * accelerationFactor;
+                const additionalScore = remainingOvers * projectedRR;
+                const finalScore = Math.round(score + additionalScore);
+
+                // Update UI
+                document.getElementById('predictedScore').textContent = finalScore;
+                document.getElementById('scoreRange').textContent = `Range: ${finalScore - 12} - ${finalScore + 12}`;
+                document.getElementById('currentRunRate').textContent = currentRR.toFixed(2);
+                document.getElementById('projectedRunRate').textContent = projectedRR.toFixed(2);
+                
+                let confidence = 'Medium';
+                if (overs / totalOvers > 0.75) confidence = 'High';
+                if (overs / totalOvers < 0.25) confidence = 'Low';
+                document.getElementById('confidenceLevel').textContent = confidence;
+                
+                const factorsList = document.getElementById('keyFactors');
+                factorsList.innerHTML = ''; // Clear previous factors
+                if (accelerationFactor > 1.2) factorsList.innerHTML += `<li>High acceleration expected in death overs.</li>`;
+                if (remainingWickets > 6) factorsList.innerHTML += `<li>Strong batting lineup with wickets in hand.</li>`;
+                if (currentRR > 7) factorsList.innerHTML += `<li>Maintaining an excellent run rate of ${currentRR.toFixed(2)}.</li>`;
+                if (wickets > 7) factorsList.innerHTML += `<li>Wickets falling, potential for collapse.</li>`;
+                if (factorsList.innerHTML === '') factorsList.innerHTML = `<li>Prediction based on standard run rate projection.</li>`;
+
+
+                generalResult.classList.remove('hidden');
+            });
+
+
+            // --- IPL Predictor Logic ---
+            const iplTeams = {
+                "Chennai Super Kings": { strength: 8.5 },
+                "Mumbai Indians": { strength: 8.8 },
+                "Royal Challengers Bengaluru": { strength: 8.2 },
+                "Kolkata Knight Riders": { strength: 8.4 },
+                "Sunrisers Hyderabad": { strength: 8.6 },
+                "Delhi Capitals": { strength: 7.9 },
+                "Punjab Kings": { strength: 7.8 },
+                "Rajasthan Royals": { strength: 8.3 },
+                "Lucknow Super Giants": { strength: 8.1 },
+                "Gujarat Titans": { strength: 8.7 }
+            };
+            
+            const team1Select = document.getElementById('team1');
+            const team2Select = document.getElementById('team2');
+            const battingFirstSelect = document.getElementById('battingFirst');
+
+            // Populate team dropdowns
+            function populateTeams() {
+                const teams = Object.keys(iplTeams);
+                team1Select.innerHTML = '<option value="">Select Team 1</option>';
+                team2Select.innerHTML = '<option value="">Select Team 2</option>';
+                teams.forEach(team => {
+                    team1Select.innerHTML += `<option value="${team}">${team}</option>`;
+                    team2Select.innerHTML += `<option value="${team}">${team}</option>`;
+                });
+            }
+
+            function updateBattingFirstOptions() {
+                const team1 = team1Select.value;
+                const team2 = team2Select.value;
+                battingFirstSelect.innerHTML = '<option value="">Select team batting first</option>';
+                if (team1) battingFirstSelect.innerHTML += `<option value="${team1}">${team1}</option>`;
+                if (team2) battingFirstSelect.innerHTML += `<option value="${team2}">${team2}</option>`;
+            }
+
+            team1Select.addEventListener('change', updateBattingFirstOptions);
+            team2Select.addEventListener('change', updateBattingFirstOptions);
+            
+            populateTeams();
+
+            const iplForm = document.getElementById('iplForm');
+            iplForm.addEventListener('submit', e => {
+                e.preventDefault();
+                const team1 = team1Select.value;
+                const team2 = team2Select.value;
+                const battingFirst = battingFirstSelect.value;
+                
+                if (!team1 || !team2 || !battingFirst) {
+                    alert('Please select both teams and the team batting first.');
+                    return;
+                }
+                 if (team1 === team2) {
+                    alert('Team 1 and Team 2 cannot be the same.');
+                    return;
+                }
+
+                const iplPredictBtn = document.getElementById('iplPredictBtn');
+                iplPredictBtn.disabled = true;
+                iplPredictBtn.innerHTML = `Analyzing... <svg class="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>`;
+
+                setTimeout(() => {
+                    // Simplified AI logic for IPL
+                    const strength1 = iplTeams[team1].strength;
+                    const strength2 = iplTeams[team2].strength;
+                    
+                    let prob1 = strength1 / (strength1 + strength2);
+                    
+                    // Small advantage for batting first (toss win)
+                    if (battingFirst === team1) prob1 += 0.02; else prob1 -= 0.02;
+
+                    // Adjust for live data if available
+                    const liveScore = parseFloat(document.getElementById('iplCurrentScore').value);
+                    const liveOvers = parseFloat(document.getElementById('iplOversCompleted').value);
+                    const liveWickets = parseFloat(document.getElementById('iplWicketsLost').value);
+
+                    let liveFactorsText = 'Pre-match analysis based on team strength.';
+                    if (!isNaN(liveScore) && !isNaN(liveOvers) && liveOvers > 0) {
+                        const liveRR = liveScore / liveOvers;
+                        const battingTeam = battingFirst;
+                        const bowlingTeam = battingTeam === team1 ? team2 : team1;
+                        if (liveRR > 9.5) { // Good going for batting team
+                            if (battingTeam === team1) prob1 += 0.15; else prob1 -= 0.15;
+                            liveFactorsText = `${battingTeam} batting at an excellent rate of ${liveRR.toFixed(2)}.`;
+                        } else if (liveRR < 6.5) { // Bad going for batting team
+                            if (battingTeam === team1) prob1 -= 0.15; else prob1 += 0.15;
+                            liveFactorsText = `${bowlingTeam} are effectively restricting the run flow.`;
+                        }
+                        if (!isNaN(liveWickets) && liveWickets > 5 && liveOvers < 15) { // Wickets down
+                            if (battingTeam === team1) prob1 -= 0.1; else prob1 += 0.1;
+                        }
+                    }
+
+                    prob1 = Math.max(0.1, Math.min(0.9, prob1)); // Clamp probability between 10% and 90%
+                    const prob2 = 1 - prob1;
+
+                    const winner = prob1 > prob2 ? team1 : team2;
+                    const winnerStrength = winner === team1 ? strength1 : strength2;
+                    const projectedScore = Math.round(150 + (winnerStrength * 8));
+
+                    // Update UI
+                    document.getElementById('predictedWinner').textContent = winner;
+                    document.getElementById('winnerProjectedScore').textContent = `Projected Score: ${projectedScore}`;
+
+                    document.getElementById('team1Name').textContent = team1;
+                    document.getElementById('team1Prob').textContent = `${(prob1 * 100).toFixed(1)}%`;
+                    document.getElementById('team1ProbBar').style.width = `${prob1 * 100}%`;
+                    
+                    document.getElementById('team2Name').textContent = team2;
+                    document.getElementById('team2Prob').textContent = `${(prob2 * 100).toFixed(1)}%`;
+                    document.getElementById('team2ProbBar').style.width = `${prob2 * 100}%`;
+                    
+                    const confidenceDiff = Math.abs(prob1 - prob2);
+                    let iplConfText = 'Medium';
+                    if (confidenceDiff > 0.3) iplConfText = 'High';
+                    if (confidenceDiff < 0.1) iplConfText = 'Low - Close Match';
+                    document.getElementById('iplConfidence').textContent = iplConfText;
+
+                    document.getElementById('matchType').textContent = (projectedScore > 190) ? "High Scoring" : "Balanced";
+
+                    const analysisFactorsList = document.getElementById('analysisFactors');
+                    analysisFactorsList.innerHTML = `
+                        <li>${team1} strength: ${strength1}/10</li>
+                        <li>${team2} strength: ${strength2}/10</li>
+                        <li>${liveFactorsText}</li>
+                    `;
+
+                    iplResult.classList.remove('hidden');
+                    iplPredictBtn.disabled = false;
+                    iplPredictBtn.innerHTML = `Predict Winner <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" /></svg>`;
+                }, 1500); // Simulate AI analysis time
+            });
+        });
+    </script>
+</body>
+</html>
